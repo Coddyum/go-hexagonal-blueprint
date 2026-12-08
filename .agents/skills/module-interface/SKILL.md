@@ -2,8 +2,8 @@
 name: module-interface
 description: >
   TRIGGER — use when a feature needs to call into another feature without importing it directly.
-  Covers declaring the interface in module.go, registering it from the publisher, and resolving
-  it lazily in the consumer. module.go is a critical file — always validate design with the user
+  Covers declaring the interface in internal/core/module/contracts.go, registering it from the publisher, and resolving
+  it lazily in the consumer. contracts.go is a critical file — always validate design with the user
   before adding a new interface.
 ---
 
@@ -12,17 +12,17 @@ description: >
 ## When to use
 
 Feature A needs a capability from feature B. Direct import is forbidden (no cross-feature imports).
-Pattern: declare interface in `module.go`, B registers it, A resolves via `FeatureRegistry.Get`.
+Pattern: declare interface in `internal/core/module/contracts.go`, B registers it, A resolves via `FeatureRegistry.Get`.
 
 ## Step-by-step
 
 ### 1. Validate with user first
 
-Adding to `module.go` is a shared contract change. Confirm:
+Adding to `contracts.go` is a shared contract change. Confirm:
 - Is there no simpler way (CoreServices, passing via ModuleConfig)?
 - Is the interface minimal — only the methods the consumer actually needs?
 
-### 2. Declare in `internal/core/module/module.go`
+### 2. Declare in `internal/core/module/contracts.go`
 
 ```go
 // XyzNotifier is optionally registered by the xyz feature under the key
@@ -109,7 +109,7 @@ Never assume the publisher is registered — any module can be absent.
 
 ## Checklist
 
-- [ ] Design validated with user before touching `module.go`
+- [ ] Design validated with user before touching `contracts.go`
 - [ ] Interface declared with full godoc comment (who, key, caller, why)
 - [ ] Registry key follows pattern `"<feature>.<role>"` (e.g. `"discord.notifier"`)
 - [ ] Publisher uses `features.(interface{ Set(string, any) })` cast

@@ -1,11 +1,12 @@
 # Production and irreversible commands are human-only. Dev autonomy is UNAFFECTED
 # (up-dev, sqlc generate, tests all pass). The PreToolUse block-prod hook covers the rest
-# (main pushes, prod DB URL). Human authorization = run with ALLOW_PROD=1.
+# (main pushes, tags, prod DB URL, provider control planes). The human runs approved
+# commands in their own terminal.
 
 prefix_rule(
     pattern = ["make", "up-prod"],
     decision = "forbidden",
-    justification = "Production migrations are human-only. If authorized, the human runs it (ALLOW_PROD=1).",
+    justification = "Production migrations are human-only: the human runs it in their own terminal.",
     match = ["make up-prod"],
 )
 

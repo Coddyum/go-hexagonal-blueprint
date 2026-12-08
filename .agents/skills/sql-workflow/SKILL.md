@@ -103,7 +103,7 @@ sqlc generate
 ```
 
 Never run `make up-prod` yourself — production is human-only unless explicitly authorized (the
-`block-prod` hook blocks it; the human re-runs the approved command with `ALLOW_PROD=1`).
+`block-prod` hook blocks it; the human runs the approved command in their own terminal).
 
 ## Step 5 — Use generated types in store only
 

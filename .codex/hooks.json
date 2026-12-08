@@ -1,5 +1,5 @@
 {
-  "description": "Repo Codex guardrails: block prod/irreversible commands, validate edited Go files.",
+  "description": "Repo Codex guardrails: block prod/irreversible commands, env file reads and out-of-project searches, validate edited Go files.",
   "hooks": {
     "PreToolUse": [
       {
@@ -10,6 +10,23 @@
             "command": "bash \"$(git rev-parse --show-toplevel)/scripts/block-prod.sh\"",
             "timeout": 5,
             "statusMessage": "Repo policy check"
+          },
+          {
+            "type": "command",
+            "command": "python3 \"$(git rev-parse --show-toplevel)/scripts/block-search-scope.py\"",
+            "timeout": 5,
+            "statusMessage": "Search scope check"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|shell|local_shell|apply_patch|Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -B \"$(git rev-parse --show-toplevel)/scripts/block-env.py\"",
+            "timeout": 5,
+            "statusMessage": "Env file check"
           }
         ]
       }
@@ -23,6 +40,17 @@
             "command": "bash \"$(git rev-parse --show-toplevel)/.codex/hooks/verify-go-build.sh\"",
             "timeout": 60,
             "statusMessage": "Validating edited Go code"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|shell|local_shell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -B \"$(git rev-parse --show-toplevel)/scripts/block-env.py\" --post",
+            "timeout": 5,
+            "statusMessage": "Env value leak check"
           }
         ]
       }

@@ -1,7 +1,7 @@
 # Architecture Blueprint — Go back-end, hexagonal + modules
 
 Millimeter spec to reproduce this architecture on a **new project**. Written for an agent (Claude,
-Codex, openCode…) scaffolding the repo. Frozen stack: Go 1.26 / net/http stdlib / Postgres 17 / sqlc /
+Codex, openCode…) scaffolding the repo. Frozen stack: Go 1.26 / net/http stdlib / Postgres 18 / sqlc /
 golang-migrate. No ORM, no HTTP framework, no `func init()`.
 
 > The business domain is NOT described here — it is project-specific. This document describes only the
@@ -31,12 +31,14 @@ If one of these laws is violated, the scaffold is wrong. No exception "because i
 .
 ├── cmd/
 │   └── api/
-│       └── main.go              ← entry point, the ONLY place with log.Fatal
+│       ├── main.go              ← entry point, the ONLY place with log.Fatal
+│       └── routes_test.go       ← mounts every module like main.go: catches overlapping routes
 ├── internal/
 │   ├── core/
 │   │   ├── module/
-│   │   │   └── module.go        ← Module, Router, CoreServices, FeatureRegistry, ModuleConfig,
-│   │   │                          Starter/Stopper + inter-module interfaces
+│   │   │   ├── module.go        ← Module, Router, CoreServices, FeatureRegistry, ModuleConfig,
+│   │   │   │                      Starter/Stopper
+│   │   │   └── contracts.go     ← inter-module interfaces
 │   │   ├── server/
 │   │   │   └── engine.go        ← module registration loop, root router, global middleware, shutdown
 │   │   ├── impl/                ← FeatureRegistry impl + CoreServices impl
@@ -64,11 +66,13 @@ If one of these laws is violated, the scaffold is wrong. No exception "because i
 │   └── schema/                  ← source of truth for the model, updated after each migration
 ├── docs/
 │   ├── ARCHITECTURE.md          ← domain map + inter-module interfaces
-│   └── rapport/                 ← git-ignored reports (French, caveman off)
-├── .claude/                     ← rules/ + memory/ + skills/ + settings.json
+│   └── rapport/                 ← git-ignored final reports (French, caveman off)
+├── .claude/                     ← rules/ + memory/ (LEARNINGS, BLOCKERS) + skills/ + settings.json
 ├── .agents/skills/              ← same skills, native for Codex/openCode
 ├── .codex/                      ← Codex config + hooks
-├── AGENTS.md  CLAUDE.md  SETUP.md
+├── .githooks/pre-push           ← runs make verify before any push (make setup installs it)
+├── scripts/                     ← the guards and hooks, each with its table test
+├── AGENTS.md  CLAUDE.md  SETUP.md  README.md  LICENSE
 ├── Makefile
 ├── sqlc.yaml
 └── go.mod
@@ -77,6 +81,8 @@ If one of these laws is violated, the scaffold is wrong. No exception "because i
 ---
 
 ## 3. The core interfaces — `internal/core/module/module.go`
+
+The contracts between features sit beside it, in `contracts.go` of the same package (§ 7).
 
 Exact skeleton to reproduce (adapt the shared services to the project):
 
@@ -141,7 +147,7 @@ type Stopper interface {
 }
 
 // Inter-module contracts (interfaces published by one feature, consumed by another)
-// are also declared in this file. See §7.
+// are declared beside this file, in contracts.go of the same package. See §7.
 ```
 
 Rules:
@@ -188,6 +194,11 @@ func main() {
 `registry.Set(m.Name(), m)`, then any `Starter.Start(ctx)`. It mounts the global middleware
 (recover, logging, CORS, rate limit) and a `/health` route, then serves and handles graceful shutdown.
 Middleware lives in the engine, not in the handlers.
+
+`cmd/api/routes_test.go` registers every module exactly as `main.go` does, on a fresh `http.ServeMux`.
+Two patterns that overlap without one being more specific (`POST /items/invitations/{id}` and
+`POST /items/{id}/stop`) compile and pass every unit test, then the mux panics at startup: this test is
+what catches it. A module joins it the day it joins `main.go`.
 
 ---
 
@@ -398,7 +409,7 @@ Forbidden: `import "<module>/internal/feature/B"` from A.
 
 Allowed pattern:
 
-1. **B publishes** a contract: the interface is declared in `internal/core/module/module.go`, with a
+1. **B publishes** a contract: the interface is declared in `internal/core/module/contracts.go`, with a
    godoc stating who registers it, the registry key, who calls it, why.
 2. **B registers** it in its `Register(...)` — `FeatureRegistry` only exposes `Get` publicly, so publish via a cast:
 
@@ -417,15 +428,15 @@ if b, ok := features.Get("B.role").(module.BInterface); ok {
 }
 ```
 
-Adding an inter-module interface to `module.go` = **mandatory human validation**. Document each one in
+Adding an inter-module interface to `contracts.go` = **mandatory human validation**. Document each one in
 `docs/ARCHITECTURE.md`. Use the `module-interface` skill.
 
 ---
 
 ## 8. Database — division of roles (autonomy in dev, human in prod)
 
-The agent is **autonomous in dev / sandbox** (dedicated dev DB, Stripe test mode, etc.). Anything that
-touches **production** is human-only unless the human explicitly authorizes it.
+The agent is **autonomous in dev / sandbox** (dedicated dev DB, payment test mode, etc.). Anything that
+touches **production** is human-only (`.claude/rules/production.md`).
 
 | Step                          | Who                                      | Where                     |
 | ----------------------------- | ---------------------------------------- | ------------------------- |
@@ -435,7 +446,7 @@ touches **production** is human-only unless the human explicitly authorizes it.
 | `sqlc generate`               | Agent                                    | → `internal/database/`    |
 | Update `sql/schema/`          | Agent                                    | after each migration      |
 | Edit `internal/database/*`    | NEVER (generated)                        | —                         |
-| Apply a **prod** migration    | **Human only** — unless explicitly authorized | `make up-prod`      |
+| Apply a **prod** migration    | **Human only**                           | `make up-prod`            |
 
 Typical sqlc query (`sql/queries/<entity>.sql`):
 
@@ -456,7 +467,7 @@ No SQL query in a `.go` file, ever.
 Every `.go` with ≥ 2 top-level declarations carries a `// SOMMAIRE` block after `package`. The marker
 string is a fixed literal, kept verbatim. Format and maintenance: `.claude/rules/file-sommaire.md`.
 Excluded: `internal/database/*` generated. Generate/update with the `sommaire` skill;
-`scripts/sync-sommaire-lines.sh` recomputes the line numbers.
+`scripts/sync-sommaire-lines.sh` recomputes the line numbers and the order, matching rows by name.
 
 ---
 
@@ -465,19 +476,35 @@ Excluded: `internal/database/*` generated. Generate/update with the `sommaire` s
 Reproduce these controls so the doctrine is **executed**, not just written:
 
 - **PostToolUse hook (`.go` edit)**: `go build` + `go vet` + reject cross-feature imports + sommaire
-  check. Exit 2 (blocks) if broken. (`scripts/hook-go-postedit.sh`)
+  check, after fixing the sommaire's line numbers and order in place. Exit 2 (blocks) if broken;
+  otherwise quotes the sommaire description of each declaration the edit changed, to be re-read.
+  (`scripts/hook-go-postedit.sh`)
 - **Autocommit hook**: checkpoint-commit the edited file when it compiles (`scripts/hook-autocommit.sh`,
-  toggle `BLUEPRINT_AUTOCOMMIT=0`).
-- **`make check`** = `go vet` + tests.
-- **`make lint`** = golangci-lint + cross-feature imports + file size (>300 lines) + sommaire checks.
+  toggle `BLUEPRINT_AUTOCOMMIT=0`). Never on `main` or a `release/*` branch: there it refuses (exit 2)
+  and tells the agent to move to its own branch.
+- **PreToolUse guards** (fail closed):
+  - `scripts/block-env.py` (every tool) — no value of an env file is read, printed, copied or sent;
+    `--post` reports which KEY leaked if a value shows up in a tool's output (`env-files.md`).
+  - `scripts/block-prod.sh` (Bash) — production, provider control planes, pushes to `main`, tags,
+    force pushes, skipped pre-push checks, irreversible git (`production.md`).
+  - `scripts/block-search-scope.py` (Bash, Grep, Glob) — no search outside the project
+    (`search-scope.md`).
+- **`.githooks/pre-push`** — `make verify` before any push (`make setup` installs it).
+- **`make verify`** = gofmt + build + vet + imports + sommaires + size + migration numbers + tests + race.
+- **`make lint`** = golangci-lint + the structural guards + the table test of every guard (`make guards`).
 
 Scripts in `scripts/`:
 - `check-cross-feature-imports.sh` — grep `internal/feature/*` imports from another feature.
 - `check-file-size.sh` — flag `.go` > 300 lines (excluding generated and `_test.go`).
-- `check-sommaire.sh` — presence + count of the sommaire block.
-- `sync-sommaire-lines.sh` — recompute the sommaire line numbers.
+- `check-migration-numbers.sh` — refuse two migrations sharing a number.
+- `check-sommaire.sh` — the sommaire block: present, and each row names a real declaration at its real
+  line, in file order, with a description whose length fits the declaration's size (80 / 160 / 320 characters,
+  `sommaire.py check`).
+- `sync-sommaire-lines.sh` — recompute the sommaire line numbers and order, by name; refuses to guess.
+- `env-keys.py` — the only door to an env file: list its KEY names, add an empty KEY.
+- `*_test.sh` — the table test of each guard and hook.
 
-Golden rule: **a task is never done if `go build`, `go vet` or the tests fail.**
+Golden rule: **a task is never done if `make verify` fails or was not run on the current state.**
 
 ---
 
@@ -492,4 +519,6 @@ Golden rule: **a task is never done if `go build`, `go vet` or the tests fail.**
 - [ ] No SQL query in a `.go`. No manual edit of `internal/database/`.
 - [ ] No `log.Fatal` outside `main.go`. No `func init()`. No mutable global `var`.
 - [ ] `// SOMMAIRE` block present and in sync wherever ≥ 2 declarations.
-- [ ] `go build`, `go vet`, tests pass.
+- [ ] Every module mounted in `main.go` is also mounted by `cmd/api/routes_test.go`.
+- [ ] Every migration has its `.down.sql`, and no two share a number.
+- [ ] `make verify` green on the current state.

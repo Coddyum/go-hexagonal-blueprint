@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# pre-push — what the machine can prove is proven before the commits leave (.claude/rules/release-flow.md).
+# Installed by `make setup` (git config core.hooksPath .githooks). Never skipped: no --no-verify.
+#
+# The checks run on the working tree, so it must be what is pushed: an uncommitted change in a .go file
+# or under sql/ refuses the push (commit it or set it aside, then push again).
+
+set -uo pipefail
+
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+# A deleted branch or a tag pushes no code: nothing to check.
+code_pushed=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+	case "$local_ref" in refs/heads/*) [ "$local_sha" != "0000000000000000000000000000000000000000" ] && code_pushed=1 ;; esac
+done
+[ "$code_pushed" = 1 ] || exit 0
+
+if [ -n "$(git status --porcelain -- '*.go' 'sql/' 'go.mod' 'go.sum')" ]; then
+	echo "pre-push: uncommitted Go or SQL changes — the checks would not test what you push. Commit or stash them first." >&2
+	exit 1
+fi
+
+[ -f go.mod ] || { echo "pre-push: no go.mod yet, nothing to verify"; exit 0; }
+
+make verify || { echo "pre-push: make verify failed — fix it, then push again." >&2; exit 1; }

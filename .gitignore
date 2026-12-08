@@ -9,6 +9,14 @@ bin/
 .env
 .env.*
 !.env.example
+.envrc
+
+# Agent workspaces and local settings
+.claude/worktrees/
+.claude/settings.local.json
+
+# Python caches of the guard scripts
+__pycache__/
 
 # OS / editor / misc
 .DS_Store
