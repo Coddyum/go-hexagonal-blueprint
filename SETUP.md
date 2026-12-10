@@ -86,6 +86,6 @@ make verify-final     # gofmt, build, vet, guards, tests, race — then golangci
   tags and releases are refused by the `block-prod` hook. Authorization never comes from a command.
 - **Env files: KEY names only** (`python3 scripts/env-keys.py`). Never a value, by any program.
 - Never hand-edit `internal/database/*` (generated). Never put SQL in a `.go`. Never import one feature from another.
-- Final reports the human asks for → `docs/rapport/<name>.md`, **in French, caveman OFF** (git-ignored).
+- Final reports the human asks for → `docs/rapport/<name>.md`, **in French, full prose** (git-ignored).
 - Checkpoint commits happen automatically on work branches (autocommit hook). Do not `git push` or open
   a PR without an explicit request.

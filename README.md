@@ -20,7 +20,7 @@ added after something went wrong, and why.
 | [`SETUP.md`](SETUP.md) | The instructions an agent follows to scaffold the project |
 | [`CLAUDE.md`](CLAUDE.md), [`AGENTS.md`](AGENTS.md) | The entry points: one doctrine, read by Claude Code and by every other agent |
 | [`.claude/rules/`](.claude/rules) | The detailed rules: architecture, sommaire, validation, release flow, production, env files, search scope, project state, reports |
-| [`.claude/skills/`](.claude/skills), [`.agents/skills/`](.agents/skills) | Agent skills: scaffold a feature, write SQL, add an inter-feature contract, keep sommaires, TDD, diagnose… |
+| [`.claude/skills/`](.claude/skills), [`.agents/skills/`](.agents/skills) | Agent skills for the core: scaffold a feature, add an inter-feature contract, write SQL, keep sommaires — plus TDD, diagnose and zoom-out |
 | [`.claude/memory/`](.claude/memory) | Two registers only: technical pitfalls (`LEARNINGS.md`, seeded with seven that hold for any project on this stack) and long blockers (`BLOCKERS.md`) |
 | [`scripts/`](scripts) | The guards and hooks, each with its table test |
 | [`.codex/`](.codex) | The same guards wired for Codex |
@@ -74,7 +74,6 @@ Requirements: Go 1.26+, PostgreSQL 18, `sqlc`, `golang-migrate`, `golangci-lint`
 
 ## Credits and license
 
-MIT — see [`LICENSE`](LICENSE). Several skills come from
-[Matt Pocock's skills](https://github.com/mattpocock/skills) and from
-[caveman](https://github.com/JuliusBrussee/caveman), under the MIT License: see
+MIT — see [`LICENSE`](LICENSE). Three skills (`tdd`, `diagnose`, `zoom-out`) come from
+[Matt Pocock's skills](https://github.com/mattpocock/skills), under the MIT License: see
 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).

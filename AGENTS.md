@@ -126,7 +126,7 @@ ask for its exact path. `scripts/block-search-scope.py` enforces it. Detail: `.c
 ## Reports
 
 Final reports only (a finished piece of work too big for a note) go to `docs/rapport/<name>.md`,
-**in French, with caveman mode OFF** (full normal prose), linked from their tracker note. Never state,
+**in French, in full normal prose**, linked from their tracker note. Never state,
 plans or progress. The folder is git-ignored. Detail: `.claude/rules/reports.md`.
 
 ## Branches, pull requests and releases
@@ -192,11 +192,7 @@ the triggered `SKILL.md` fully before acting.
 | Testable code requested in TDD | `tdd` |
 | Bug/regression, unknown cause | `diagnose` |
 | Unknown code area | `zoom-out` |
-| Design to challenge before building | `grill-me` / `grill-with-docs` |
 | Missing/desynced Go sommaire | `sommaire` |
-| Hand the session over to another agent | `handoff` |
-| Lead mode, no code writing | `lead` |
-| Explicitly requested atomic commits / branch / PR | `commit-clean` |
 
 If a skill contradicts an explicit user request, the explicit request wins — except the safety and
 non-destruction rules above.

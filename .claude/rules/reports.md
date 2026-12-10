@@ -20,8 +20,7 @@ This folder is **git-ignored** (see `.gitignore`).
 ## Language & style
 
 - Reports are written in **French** (adapt to your team's language).
-- **Caveman mode is OFF** for reports: full, normal prose. No compression, no dropped articles.
-  (This overrides any active caveman mode, for report content only.)
+- Full, normal prose: no compression, no dropped articles.
 
 ## Discoverability
 

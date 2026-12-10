@@ -66,7 +66,7 @@ If one of these laws is violated, the scaffold is wrong. No exception "because i
 │   └── schema/                  ← source of truth for the model, updated after each migration
 ├── docs/
 │   ├── ARCHITECTURE.md          ← domain map + inter-module interfaces
-│   └── rapport/                 ← git-ignored final reports (French, caveman off)
+│   └── rapport/                 ← git-ignored final reports (French, full prose)
 ├── .claude/                     ← rules/ + memory/ (LEARNINGS, BLOCKERS) + skills/ + settings.json
 ├── .agents/skills/              ← same skills, native for Codex/openCode
 ├── .codex/                      ← Codex config + hooks

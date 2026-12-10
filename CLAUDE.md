@@ -92,7 +92,7 @@ Detail: `.claude/rules/search-scope.md`.
 ## Reports
 
 Final reports only — the write-up of a finished piece of work, too big for a note — go to
-`docs/rapport/<name>.md`, **in French, caveman OFF**, linked from their tracker note. Never state, plans
+`docs/rapport/<name>.md`, **in French, full prose**, linked from their tracker note. Never state, plans
 or progress in this repository's markdown. Git-ignored. Detail: `.claude/rules/reports.md`.
 
 ## Memory & guardrails
@@ -114,8 +114,8 @@ Detail: `.claude/rules/validation-before-done.md`.
 
 Skills live in `.claude/skills/` (and `.agents/skills/`, shared with Codex/openCode). Full routing table:
 `AGENTS.md` → "Skills and routing". Key ones: `new-feature` (new `internal/feature/<name>`), `module-interface`
-(inter-feature dep), `sql-workflow` (any SQL), `tdd`, `diagnose`, `zoom-out`, `grill-me` / `grill-with-docs`,
-`sommaire`, `handoff`.
+(inter-feature dep), `sql-workflow` (any SQL), `tdd`, `diagnose`, `zoom-out`,
+`sommaire`.
 
 ## What Claude does not do
 
